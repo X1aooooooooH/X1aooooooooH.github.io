@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="textures/favicon.ico" type="image/x-icon">
+<title>BlockFlow</title>
+<meta name="blockflow-build" content="r53-territory-fix-20261207">
+<script>
+/* Apply the stored/system theme before the first paint to avoid a dark-to-light flash. */
+(() => {
+  const prefersDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+  try {
+    const stored = localStorage.getItem('mcs-theme');
+    document.documentElement.dataset.theme = stored === 'dark' || stored === 'light' ? stored : (prefersDark() ? 'dark' : 'light');
+  } catch {
+    document.documentElement.dataset.theme = prefersDark() ? 'dark' : 'light';
+  }
+})();
+</script>
+<link rel="stylesheet" href="./styles/tokens.css?v=r53-territory-fix-20261207">
+<link rel="stylesheet" href="./styles/upload.css?v=r53-territory-fix-20261207">
+<link rel="stylesheet" href="./styles/editor.css?v=r53-territory-fix-20261207">
+<link rel="stylesheet" href="./styles/components.css?v=r53-territory-fix-20261207">
+<link rel="stylesheet" href="./styles/workspace.css?v=r53-territory-fix-20261207">
+</head>
+<body>
+<svg class="icon-sprite" aria-hidden="true" focusable="false"><defs>
+<symbol id="icon-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V21"/></symbol>
+<symbol id="icon-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+<symbol id="icon-theme" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></symbol>
+<symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.28 5.28l1.56 1.56m10.32 10.32 1.56 1.56m0-13.44-1.56 1.56M6.84 17.16l-1.56 1.56"/></symbol>
+<symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.4 15.1A8.7 8.7 0 0 1 8.9 3.6 8.8 8.8 0 1 0 20.4 15.1Z"/><path d="M16.8 3.2v2.2M18 4.3h-2.2"/></symbol>
+<symbol id="icon-block-mark" viewBox="0 0 24 24"><path d="M5 20V4.5h14v10H9.2L5 20Z"/><path d="m9 9 2 2 4-4"/></symbol>
+<symbol id="icon-block-insert" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M12 10v4m-2-2h4"/></symbol>
+<symbol id="icon-block-delete" viewBox="0 0 24 24"><path d="M4.5 7h15M9 7V4.5h6V7m-8 0 .8 12h8.4L17 7"/><path d="m10 11 4 4m0-4-4 4"/></symbol>
+<symbol id="icon-block-ai" viewBox="0 0 24 24"><path d="m12 2.8 1.9 6.1 6.1 1.9-6.1 1.9-1.9 6.1-1.9-6.1L4 10.8l6.1-1.9L12 2.8Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></symbol>
+<symbol id="icon-log" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+<symbol id="icon-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.5 2.5 0 1 1 4.1 1.9c-.8.6-1.6 1.1-1.6 2.2"/><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"/></symbol>
+<symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7 3.5C19 15.6 12 20 12 20Z"/></symbol>
+<symbol id="icon-export" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M4.5 15v3.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+<symbol id="icon-view-front" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9.5 5v14"/></symbol>
+<symbol id="icon-view-side" viewBox="0 0 24 24"><path d="M4 6.5h9v12H4z"/><path d="M13 6.5 20 3.5v12l-7 3"/></symbol>
+<symbol id="icon-view-top" viewBox="0 0 24 24"><path d="M4 8.5 12 4l8 4.5-8 4.5-8-4.5Z"/><path d="M4 8.5v7.5L12 20.5l8-4.5V8.5"/><path d="M12 13v7.5"/></symbol>
+<symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.8"/><path d="m19.5 19.5-3.8-3.8"/></symbol>
+<symbol id="icon-replace" viewBox="0 0 24 24"><path d="M4.5 8h13.5l-3.2-3.2"/><path d="M19.5 16H6l3.2 3.2"/></symbol>
+<symbol id="icon-undo" viewBox="0 0 24 24"><path d="M8.5 7 4 11.5 8.5 16"/><path d="M4.5 11.5h9a6 6 0 0 1 6 6v.5"/></symbol>
+<symbol id="icon-redo" viewBox="0 0 24 24"><path d="m15.5 7 4.5 4.5-4.5 4.5"/><path d="M19.5 11.5h-9a6 6 0 0 0-6 6v.5"/></symbol>
+<symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19.5 6.5"/></symbol>
+<symbol id="icon-minimize" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="icon-expand" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+<symbol id="icon-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+<symbol id="icon-chevron-left" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+<symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></symbol>
+<symbol id="icon-grip" viewBox="0 0 24 24"><circle cx="9" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="17.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="17.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="icon-pencil" viewBox="0 0 24 24"><path d="m4.5 19.5 4.2-.9L19 8.3a2 2 0 0 0-2.8-2.8L5.9 15.8l-1.4 3.7Z"/><path d="m14 6.5 3.5 3.5"/></symbol>
+<symbol id="icon-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="icon-inspector" viewBox="0 0 24 24"><path d="M2.5 12S6 6.2 12 6.2 21.5 12 21.5 12 18 17.8 12 17.8 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+<symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1" fill="var(--surface, #10151d)"/><circle cx="15" cy="12" r="2.1" fill="var(--surface, #10151d)"/><circle cx="8" cy="17" r="2.1" fill="var(--surface, #10151d)"/></symbol>
+<symbol id="icon-sparkle" viewBox="0 0 24 24"><path d="M12 3.2 13.7 8.3 18.8 10l-5.1 1.7L12 16.8l-1.7-5.1L5.2 10l5.1-1.7L12 3.2Z"/><path d="M18.5 15.5l.6 1.9 1.9.6-1.9.6-.6 1.9-.6-1.9-1.9-.6 1.9-.6.6-1.9Z"/></symbol>
+<symbol id="icon-cube" viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v11.5"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M4.5 19.5h15"/></symbol>
+<symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 19.5V8"/><path d="m7.5 12.5 4.5-4.5 4.5 4.5"/><path d="M4.5 4.5h15"/></symbol>
+<symbol id="icon-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4.5"/><circle cx="12" cy="16.2" r=".65" fill="currentColor" stroke="none"/></symbol>
+<symbol id="icon-file-check" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/><path d="m9.2 14.8 2 2 3.8-3.8"/></symbol>
+</defs></svg>
+<div id="uploadView" class="screen on">
+  <div class="upload-shell">
+    <div class="upload-card">
+      <div class="upload-support">
+        <button id="supportOpen" class="support-pill" type="button">
+          <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#icon-heart"></use></svg>
+          赞赏支持
+        </button>
+      </div>
+      <div class="upload-top">
+        <div class="brand">
+          <img class="brand-mark" src="textures/favicon.ico" alt="">
+        </div>
+      </div>
+      <button class="upload-eyes" id="uploadEyes" type="button" aria-label="打开使用说明" title="打开 README 使用说明">
+        <span class="upload-eyes-pill" aria-hidden="true">
+          <span class="upload-eye"><i></i></span>
+          <span class="upload-eye"><i></i></span>
+        </span>
+      </button>
+      <div class="upload-copy">
+        <h1>BlockFlow</h1>
+      </div>
+      <label id="dropzone" class="upload-zone" for="fileInput" tabindex="0" role="button" aria-label="选择或拖入 .mcstructure 文件">
+        <input id="fileInput" type="file" accept=".mcstructure" hidden>
+        <span class="upload-zone-icon" aria-hidden="true">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-export"></use></svg>
+        </span>
+        <span class="upload-zone-title">选择或拖入 .mcstructure 文件</span>
+        <span class="upload-zone-desc">非命令方块数据会被清空</span>
+        <span class="upload-zone-desc">您的命令链会进行格式化，规则请见提示</span>
+      </label>
+
+      <div id="uploadError" class="upload-error" role="alert">
+        <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#icon-alert"></use></svg>
+        <span id="uploadErrorText">仅支持 .mcstructure 格式的结构文件</span>
+      </div>
+
+      <div id="uploadSelected" class="upload-selected">
+        <div class="upload-selected-row">
+          <span class="upload-file-icon" aria-hidden="true">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-file-check"></use></svg>
+          </span>
+          <span class="upload-file-meta">
+            <b id="uploadSelectedName"></b>
+            <small id="uploadSelectedSize"></small>
+          </span>
+          <button id="uploadRemove" class="upload-file-remove" type="button" title="移除文件" aria-label="移除文件">
+            <svg class="icon icon-sm" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg>
+          </button>
+        </div>
+        <div class="upload-selected-actions">
+          <button id="uploadReselect" class="upload-btn" type="button">重新选择</button>
+          <button id="uploadLoad" class="upload-btn upload-btn-primary" type="button">确认并进入</button>
+        </div>
+      </div>
+    </div>
+    <footer id="uploadFooter" class="site-footer upload-footer">
+      <nav class="contact-links" aria-label="作者联系方式">
+        <a href="https://github.com/X1aooooooooH" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://qm.qq.com/q/Lj8iBXVCWk" target="_blank" rel="noopener noreferrer">QQ</a>
+        <a href="https://b23.tv/n8170Kj" target="_blank" rel="noopener noreferrer">Bilibili</a>
+        <a href="mailto:X1aooooooooH@gmail.com" title="X1aooooooooH@gmail.com">邮箱</a>
+      </nav>
+    </footer>
+  </div>
+</div>
+
+<div id="loading" class="loading-overlay hide" aria-hidden="true"><div class="loading-spinner"></div><span>正在加载三维场景……</span></div>
+
+<div id="editorView" class="screen">
+  <div class="editor-shell">
+    <header class="command-bar">
+      <div class="bar-main-row">
+        <button id="backBtn" class="icon-btn bar-brand" type="button" aria-label="返回文件导入" title="返回文件导入">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-arrow-left"></use></svg>
+          <span class="brand-copy"><b>BlockFlow</b></span>
+        </button>
+        <div class="bar-file">
+          <div class="bar-file-name"><span class="bar-label">当前文件</span><b id="tbarFile">未加载结构</b></div>
+          <div class="bar-file-stats">
+            <span><i>命令</i><b id="tbarCommands">0</b></span>
+            <span><i>链</i><b id="tbarChains">0</b></span>
+          </div>
+        </div>
+      </div>
+      <div class="bar-control-row">
+        <nav class="top-view-grid" aria-label="视图">
+          <button id="exitChainBtn" class="top-home-btn" title="返回结构总览" aria-label="返回结构总览" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-home"></use></svg></button>
+          <span class="top-view-sep" aria-hidden="true"></span>
+          <button class="view-btn" data-preset="front" title="正视图" aria-label="正视图" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-view-front"></use></svg></button>
+          <button class="view-btn active" data-preset="side" title="侧视图" aria-label="侧视图" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-view-side"></use></svg></button>
+          <button class="view-btn" data-preset="top" title="俯视图" aria-label="俯视图" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-view-top"></use></svg></button>
+        </nav>
+        <div class="search-dock">
+          <div class="search-wrap">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-search"></use></svg>
+            <input id="blockSearch" class="search-input" type="text" placeholder="搜索命令或注释" autocomplete="off">
+            <button id="searchClear" class="search-clear" type="button" aria-label="清除"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button>
+          </div>
+        </div>
+              </div>
+      <div class="bar-actions">
+        <button id="usageHelpBtn" class="icon-btn ws-top-utility" type="button" title="使用说明" aria-label="使用说明"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-help"></use></svg></button>
+        <button id="undoBtn" class="icon-btn" title="撤销" aria-label="撤销" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-undo"></use></svg></button>
+        <button id="redoBtn" class="icon-btn" title="重做" aria-label="重做" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-redo"></use></svg></button>
+        <button id="diagnoseBtn" class="icon-btn bar-utility-btn" title="运行日志" aria-label="运行日志" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-log"></use></svg></button>
+        <button id="replaceBtn" class="icon-btn bar-utility-btn" title="批量替换" aria-label="批量替换" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-replace"></use></svg></button>
+        <button id="themeBtn" class="icon-btn" title="主题" aria-label="切换主题" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-theme"></use></svg></button>
+        <button id="saveBtn" class="export-btn" type="button" title="导出当前命令链结构" aria-label="导出当前命令链结构"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-export"></use></svg></button>
+      </div>
+    </header>
+
+    <aside id="wsSidebar" class="ws-sidebar">
+      <div id="wsChainList" class="ws-chain-list"></div>
+    </aside>
+
+    <div id="searchResults" class="search-results"></div>
+
+    <div id="canvasWrap" class="canvas-wrap"></div>
+
+    <div id="chainAddModal" class="chain-add-modal" role="dialog" aria-modal="true" aria-labelledby="chainAddTitle" aria-hidden="true">
+      <div class="chain-add-card">
+        <div class="chain-add-head"><b id="chainAddTitle">新增链</b><button id="chainAddClose" type="button" class="chain-add-close" aria-label="关闭新增链"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div>
+        <div class="chain-add-title">导入已有指令</div>
+        <div class="chain-import-options">
+          <button id="importMcstructureBtn" type="button" class="chain-import-btn"><b>导入结构文件</b><span>选择 .mcstructure，自动识别其中的命令链</span></button>
+          <button id="importTxtBtn" type="button" class="chain-import-btn"><b>导入 TXT 指令</b><span>每行一条命令，自动判断断链或循环链</span></button>
+        </div>
+        <div class="chain-add-title chain-add-title-manual">手动新增</div>
+        <div class="chain-add-options">
+          <button type="button" data-add-chain-type="impulse"><b>脉冲链</b><span>创建 1 个命令方块</span></button>
+          <button type="button" data-add-chain-type="repeat"><b>循环链</b><span>创建 1 个重复命令方块</span></button>
+        </div>
+        <input id="importMcstructureInput" type="file" accept=".mcstructure" hidden>
+        <input id="importTxtInput" type="file" accept=".txt,text/plain" hidden>
+      </div>
+    </div>
+
+    <aside id="inspector" class="inspector">
+      <div class="inspector-head"><b id="inspectorTitle">对象</b><button id="infoClose" class="inspector-close" type="button" title="关闭" aria-label="关闭"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div>
+      <div id="emptyState" class="empty-state"><div class="empty-icon"><svg class="icon icon-lg" aria-hidden="true" focusable="false"><use href="#icon-cube"></use></svg></div><b>尚未选择对象</b><p>选择场景中的命令方块后，在这里查看坐标、条件与标记。</p></div>
+      <div id="infoPanel" class="info">
+        <div class="inspector-select-row">
+          <label class="inspector-select-card"><select id="infoBlockType" aria-label="方块类型"><option value="command">脉冲</option><option value="chain">链式</option><option value="repeating">循环</option></select></label>
+          <label class="inspector-select-card"><select id="infoCond" aria-label="条件"><option value="0">无条件</option><option value="1">有条件</option></select></label>
+          <label class="inspector-select-card"><select id="infoAuto" aria-label="执行"><option value="1">保持开启</option><option value="0">红石触发</option></select></label>
+        </div>
+        <div class="inspector-field is-note"><div class="inspector-field-head">注释</div><textarea id="infoNote" spellcheck="false" wrap="soft" placeholder="输入注释……"></textarea></div>
+        <div class="inspector-field"><div class="inspector-field-head">命令</div><textarea id="infoCmd" spellcheck="false" wrap="soft" placeholder="输入命令……"></textarea></div>
+        <button id="infoMark" type="button">标记</button><button id="infoInsAfter" type="button">后插</button><button id="infoDel" class="danger" type="button">删除</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+
+<div id="pcOnlyGate" class="pc-only-gate" role="alertdialog" aria-modal="true" aria-labelledby="pcOnlyGateTitle" aria-describedby="pcOnlyGateDesc" hidden>
+  <div class="pc-only-gate-card">
+    <div class="pc-only-gate-icon" aria-hidden="true">
+      <svg viewBox="0 0 120 120" fill="none" focusable="false">
+        <defs>
+          <linearGradient id="pcOnlyAccent" x1="24" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+            <stop stop-color="var(--accent)"/>
+            <stop offset="1" stop-color="#67d8b0"/>
+          </linearGradient>
+        </defs>
+        <circle cx="60" cy="58" r="47" stroke="currentColor" stroke-opacity=".12" stroke-width="1.5" stroke-dasharray="3 7"/>
+        <rect x="20" y="20" width="80" height="50" rx="7" stroke="url(#pcOnlyAccent)" stroke-width="2.6"/>
+        <rect x="27" y="27" width="66" height="36" rx="4" fill="url(#pcOnlyAccent)" fill-opacity=".12"/>
+        <rect x="52" y="39" width="16" height="12" rx="2" stroke="url(#pcOnlyAccent)" stroke-width="2"/>
+        <path d="M55.5 39v-3.5a4.5 4.5 0 0 1 9 0V39" stroke="url(#pcOnlyAccent)" stroke-width="2" stroke-linecap="round"/>
+        <path d="M56 70h8v7h-8zM44 77h32" stroke="currentColor" stroke-opacity=".4" stroke-width="2.4" stroke-linecap="round"/>
+        <rect x="84" y="84" width="18" height="24" rx="9" stroke="currentColor" stroke-opacity=".4" stroke-width="2"/>
+        <path d="M93 86v6" stroke="currentColor" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <b id="pcOnlyGateTitle">仅支持 PC 访问</b>
+    <p id="pcOnlyGateDesc">检测到你正在使用移动设备。BlockFlow 的 3D 编辑器仅支持电脑端，请改用 PC 打开本页面。</p>
+    <span class="pc-only-gate-hint">移动端已禁用编辑功能</span>
+  </div>
+</div>
+
+<div id="diagnosticModal" class="feature-modal" role="dialog" aria-modal="true" aria-labelledby="diagnosticTitle" aria-hidden="true">
+  <div class="feature-card diagnostic-card">
+    <div class="feature-head"><div><b id="diagnosticTitle">运行日志</b><span>记录页面运行、导入、编辑、导出以及错误信息</span></div><div class="feature-head-actions"><button id="logCopy" class="feature-btn" type="button">复制日志</button><button id="diagnosticClose" class="feature-close" type="button" aria-label="关闭运行日志"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div></div>
+    <div id="diagnosticBody" class="diagnostic-body"></div>
+  </div>
+</div>
+<div id="exportFormatModal" class="feature-modal" role="dialog" aria-modal="true" aria-labelledby="exportFormatTitle" aria-hidden="true">
+  <div class="feature-card export-format-card">
+    <div class="feature-head"><div><b id="exportFormatTitle">选择导出格式</b></div><button id="exportFormatClose" class="feature-close" type="button" aria-label="关闭导出格式选择"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div>
+    <div class="export-format-options">
+      <button id="exportOldBtn" class="chain-import-btn" type="button"><b>导出老版本格式</b><span>网易版老/execute语法专用，可以正常使用</span></button>
+      <button id="exportNewBtn" class="chain-import-btn" type="button"><b>导出新版本格式</b><span>国际版通用格式</span></button>
+      <button id="exportNetEaseBtn" class="chain-import-btn" type="button"><b>导出网易版格式</b><span>网易专用，新版导入失败再选</span></button>
+      <button id="exportBothBtn" class="chain-import-btn" type="button"><b>同时导出旧版 + 新版 + 网易版</b></button>
+    </div>
+    <div class="feature-actions"><button id="exportFormatCancel" class="feature-btn" type="button">取消</button></div>
+  </div>
+</div>
+<div id="promptModal" class="feature-modal" role="dialog" aria-modal="true" aria-labelledby="promptModalTitle" aria-hidden="true">
+  <div class="feature-card prompt-card">
+    <div class="feature-head"><div><b id="promptModalTitle">提示</b></div><button id="promptModalClose" class="feature-close" type="button" aria-label="关闭提示"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div>
+    <div id="promptModalMessage" class="prompt-modal-message"></div>
+    <div class="feature-actions"><button id="promptModalCancel" class="feature-btn" type="button">取消</button><button id="promptModalConfirm" class="feature-btn primary" type="button">继续</button></div>
+  </div>
+</div>
+<div id="replaceModal" class="feature-modal" role="dialog" aria-modal="true" aria-labelledby="replaceTitle" aria-hidden="true">
+  <div class="feature-card replace-card">
+    <div class="feature-head"><div><b id="replaceTitle">批量替换</b><span>批量修改当前结构</span></div><button id="replaceClose" class="feature-close" type="button" aria-label="关闭批量替换"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button></div>
+    <label class="feature-input-label"><span>查找</span><input id="replaceFind" type="text" autocomplete="off"></label>
+    <label class="feature-input-label"><span>替换为</span><input id="replaceWith" type="text" autocomplete="off"></label>
+    <div class="replace-scope"><label><input type="radio" name="replaceScope" value="all" checked> 全部链</label><label><input type="radio" name="replaceScope" value="current"> 当前链</label></div>
+    <div id="replacePreview" class="replace-preview">输入查找内容后会显示匹配数量</div>
+    <div class="feature-actions"><button id="replaceCancel" class="feature-btn" type="button">取消</button><button id="replaceApply" class="feature-btn primary" type="button">执行替换</button></div>
+  </div>
+</div>
+
+<div id="usageHelpModal" class="feature-modal usage-modal" role="dialog" aria-modal="true" aria-labelledby="usageHelpTitle" aria-hidden="true">
+  <div class="feature-card usage-card">
+    <div class="feature-head">
+      <div><b id="usageHelpTitle">使用说明</b><span>完整 README 文档 · 与发行包内 README.md 内容同步</span></div>
+      <button id="usageHelpClose" class="feature-close" type="button" aria-label="关闭使用说明"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button>
+    </div>
+    <article id="usageReadmeBody" class="usage-readme-body" aria-live="polite">正在读取使用文档</article>
+  </div>
+</div>
+
+<div id="supportModal" class="feature-modal support-modal" role="dialog" aria-modal="true" aria-labelledby="supportTitle" aria-hidden="true">
+  <div class="feature-card support-card">
+    <div class="feature-head">
+      <div><b id="supportTitle">赞赏支持</b><span>感谢你的支持</span></div>
+      <button id="supportClose" class="feature-close" type="button" aria-label="关闭赞赏支持"><svg class="icon" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg></button>
+    </div>
+    <div class="support-body">
+      <img src="textures/appr.png" alt="岁月静好的赞赏码" width="380" height="380" decoding="async" loading="lazy">
+    </div>
+  </div>
+</div>
+
+<div id="resumeBar" class="resume-bar" hidden><span>发现上次未结束的编辑</span><button id="resumeBtn" type="button">恢复</button><button id="resumeDismiss" type="button">清除</button></div>
+
+<div id="toastStack" class="toast-stack" role="status" aria-live="polite" aria-atomic="false"></div>
+
+<script src="./vendor/three-offline.js?v=r53-territory-fix-20261207"></script>
+<script type="module" src="./src/main.js?v=r53-territory-fix-20261207"></script>
+<script type="module" src="./src/workspace.js?v=r53-territory-fix-20261207"></script>
+</body>
+</html>

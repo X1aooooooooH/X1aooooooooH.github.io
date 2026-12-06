@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MCBE 指令自动补全</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>MCBE 指令自动补全</h1>
+  <span class="count" id="count"></span>
+  <span class="hint">数据来自 skills/be-cmd/data/cmds</span>
+</header>
+<main>
+  <div class="editor-wrap">
+    <textarea id="input" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="输入 / 开始，例如 /give @s diamond"></textarea>
+    <div class="suggest" id="suggest" hidden></div>
+  </div>
+  <aside class="side" id="help"></aside>
+</main>
+<footer>
+  <span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span>
+  <span><kbd>Enter</kbd> / <kbd>Tab</kbd> 插入命令名</span>
+  <span><kbd>Esc</kbd> 关闭候选</span>
+  <span>输入 <code>/</code> 列出全部，或直接打前两个字母</span>
+</footer>
+<script src="data/commands.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
